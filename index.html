@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EHR System - Clinical Portal</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href='https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css' rel='stylesheet'>
+    
+    <style>
+        :root {
+            --primary-blue: #1e40af;
+            --secondary-blue: #3b82f6;
+            --accent-teal: #14b8a6;
+            --bg-light: #f1f5f9;
+            --sidebar-bg: #ffffff;
+            --ehr-paper-bg: #ffffff;
+            --highlight-yellow: #fef08a;
+            --text-dark: #1e293b;
+        }
+        body { font-family: 'Poppins', sans-serif; margin: 0; background-color: var(--bg-light); color: var(--text-dark); display: flex; min-height: 100vh; overflow-x: hidden; overflow-y: auto; }
+        /* --- AUTH PAGE --- */
+        #loginPage { position: fixed; inset: 0; background: linear-gradient(135deg, var(--primary-blue), var(--secondary-blue)); display: flex; justify-content: center; align-items: center; z-index: 2000; }
+        .auth-card { background: white; padding: 40px; border-radius: 20px; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1); width: 100%; max-width: 350px; text-align: center; }
+        .auth-header { display: flex; align-items: center; justify-content: center; gap: 12px; margin-bottom: 20px; }
+        .auth-card input { width: 100%; padding: 12px; margin: 10px 0; border: 1px solid #e2e8f0; border-radius: 8px; box-sizing: border-box; }
+        .auth-footer { margin: 15px 0; font-size: 0.85rem; font-weight: 600; }
+        .auth-link { color: var(--primary-blue); cursor: pointer; text-decoration: underline; }
+        .auth-btn { background: var(--primary-blue); color: white; border: none; padding: 12px; width: 100%; border-radius: 8px; font-weight: 600; cursor: pointer; margin-top: 10px; transition: 0.3s; }
+        .auth-btn:hover { background: var(--secondary-blue); }
+        /* --- SIDEBAR --- */
+        .sidebar { width: 260px; border-right: 1px solid #e2e8f0; display: flex; flex-direction: column; padding: 20px 0; background: var(--sidebar-bg); position: sticky; top: 0; height: 100vh; }
+        .logo { padding: 0 30px 30px; color: var(--primary-blue); font-weight: 700; display: flex; align-items: center; gap: 10px; font-size: 1.1rem; }
+        /* --- MAIN CONTENT --- */
+        .main-content { flex-grow: 1; padding: 20px; display: flex; flex-direction: column; gap: 15px; box-sizing: border-box; }
+        .header-bar { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; width: 100%; }
+        .search-bar { width: 300px; padding: 10px; border-radius: 8px; border: 1px solid #cbd5e1; outline: none; }
+        .patient-selector { padding: 10px; border-radius: 8px; border: 1px solid #cbd5e1; font-family: inherit; width: 300px; font-weight: 600; }
+        .tab-nav { display: flex; gap: 10px; margin: 10px auto; justify-content: center; }
+        .tab-nav button { padding: 10px 20px; border: none; background: #e2e8f0; border-radius: 8px; cursor: pointer; font-weight: 700; text-transform: uppercase; transition: 0.3s; font-size: 0.85rem; }
+        .tab-nav button.active { background: var(--primary-blue); color: white; }
+        /* --- EHR BOARD --- */
+        .ehr-paper { background: var(--ehr-paper-bg); padding: 30px; border-radius: 12px; border: 1px solid #e2e8f0; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); overflow: visible; width: 100%; max-width: 800px; margin: 0 auto; }
+        .ehr-header { background: var(--primary-blue); color: white; padding: 15px; text-align: center; border-radius: 10px; margin-bottom: 15px; }
+        .ehr-section-title { background: var(--secondary-blue); color: white; padding: 10px; border-radius: 8px; margin: 15px 0 10px 0; font-weight: bold; text-align: center; text-transform: uppercase; letter-spacing: 1px; }
+        .blue-table { width: 100%; border-collapse: collapse; }
+        .blue-table td { padding: 10px; border-bottom: 1px solid #f1f5f9; }
+        .blue-table td:first-child { width: 35%; font-weight: 600; color: var(--primary-blue); }
+        input.editable, textarea.editable { width: 100%; border: 1px solid #e2e8f0; padding: 10px; border-radius: 5px; font-family: inherit; box-sizing: border-box; background: #f8fafc; }
+        textarea.editable { min-height: 80px; resize: none; overflow: hidden; }
+        /* --- RIGHT PANEL --- */
+        .right-panel { width: 320px; border-left: 1px solid #e2e8f0; padding: 20px; background: white; display: flex; flex-direction: column; gap: 15px; position: sticky; top: 0; height: 100vh; }
+        .info-card { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 15px; }
+        .preview-box { border-left: 4px solid var(--accent-teal); }
+        .preview-label { font-size: 0.7rem; font-weight: 800; color: #64748b; text-transform: uppercase; }
+        .preview-value { font-size: 0.9rem; font-weight: 600; color: var(--primary-blue); margin-top: 2px; }
+        .hidden { display: none !important; }
+        @media print { .sidebar, .right-panel, .tab-nav, .header-bar, #loginPage, .auth-btn { display: none !important; } body { background-color: white !important; display: block !important; } .main-content { padding: 0 !important; width: 100% !important; display: block !important; } .ehr-paper { box-shadow: none !important; border: none !important; width: 100% !important; padding: 0 !important; max-width: 100% !important; } .tab-content.hidden { display: block !important; } }
+    </style>
+</head>
+<body>
+
+<div id="loginPage">
+    <div class="auth-card">
+        <div class="auth-header">
+            <i class='bx bx-plus-medical' style="font-size: 2.5rem; color: var(--primary-blue);"></i>
+            <h2 id="authTitle" style="color: var(--primary-blue); margin: 0;">CLINICAL LOGIN</h2>
+        </div>
+        <input type="text" id="username" placeholder="Employee ID / Username">
+        <input type="password" id="password" placeholder="Password">
+        <div class="auth-footer">
+            <span id="loginLink" class="auth-link" onclick="toggleAuth('login')">LOGIN</span> 
+            <span style="color:#cbd5e1; margin: 0 10px;">|</span> 
+            <span id="signupLink" class="auth-link" onclick="toggleAuth('signup')">SIGN UP</span>
+        </div>
+        <button id="authBtn" class="auth-btn" onclick="handleAuth()">Access System</button>
+    </div>
+</div>
+
+<div id="mainSystem" class="hidden" style="display: flex; width: 100%;">
+    <div class="sidebar">
+        <div class="logo"><i class='bx bx-pulse'></i> EHR SYSTEM</div>
+        <div style="padding: 0 20px;">
+            <p style="font-size: 0.7rem; color: #94a3b8; font-weight: 700;">NAVIGATION</p>
+            <div class="nav-item" style="padding: 10px; color: var(--primary-blue); font-weight: 700;"><i class='bx bxs-dashboard'></i> DASHBOARD</div>
+            <div class="nav-item" style="padding: 10px; cursor: pointer;" onclick="window.print()"><i class='bx bx-printer'></i> EXPORT REPORT</div>
+        </div>
+        <div style="margin-top: auto; padding: 20px;">
+            <button onclick="logout()" style="width:100%; padding: 10px; background: #fee2e2; color: #dc2626; border: none; border-radius: 8px; font-weight: 600; cursor: pointer;">
+                <i class='bx bx-log-out'></i> LOGOUT
+            </button>
+        </div>
+    </div>
+
+    <div class="main-content">
+        <div class="header-bar">
+            <div>
+                <h2 style="margin:0; color: var(--primary-blue);">Clinical Documentation</h2>
+                <p style="margin:0; font-size: 0.8rem; color: #64748b;">Managing Active Patient Records</p>
+            </div>
+            <div class="search-container">
+                <input type="text" id="patientSearch" class="search-bar" placeholder="Type name to find patient..." onkeyup="filterAndSelect()">
+                <select id="patientSelect" class="patient-selector" onchange="loadPatient()">
+                    <option value="patient1">MR. JUAN DELA CRUZ</option>
+                    <option value="patient2">MS. MARIA SANTOS</option>
+                    <option value="patient3">MR. JOSE REYES</option>
+                    <option value="patient4">MS. ANA LOPEZ</option>
+                    <option value="patient5">MR. CARLOS GARCIA</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="tab-nav">
+            <button id="btn-vitals" class="active" onclick="showTab('vitals')">Vital Signs</button>
+            <button id="btn-assessment" onclick="showTab('assessment')">Assessment</button>
+            <button id="btn-careplan" onclick="showTab('careplan')">Care Plan</button>
+            <button id="btn-synthesis" onclick="showTab('synthesis')">Synthesis</button>
+        </div>
+
+        <div class="ehr-paper" id="printableArea">
+            <div class="ehr-header">
+                <h2 id="display-name" style="margin:0; text-transform: uppercase; letter-spacing: 2px;">PATIENT RECORD</h2>
+                <span id="display-ward" style="font-size: 0.85rem; font-weight: 300;">UNIT LOCATION: LOADING...</span>
+            </div>
+
+            <div id="vitals" class="tab-content">
+                <div class="ehr-section-title">Vital Signs Monitoring</div>
+                <table class="blue-table">
+                    <tr><td>Temperature (°C)</td><td><input class="editable" id="temp"></td></tr>
+                    <tr><td>Heart Rate (bpm)</td><td><input class="editable" id="hr"></td></tr>
+                    <tr><td>Respiratory Rate</td><td><input class="editable" id="rr"></td></tr>
+                    <tr><td>Blood Pressure (mmHg)</td><td><input class="editable" id="bp"></td></tr>
+                    <tr><td>SpO2 (%)</td><td><input class="editable" id="spo2" style="font-weight: bold;"></td></tr>
+                </table>
+            </div>
+
+            <div id="assessment" class="tab-content hidden">
+                <div class="ehr-section-title">Systems Assessment</div>
+                <table class="blue-table">
+                    <tr><td>Respiratory</td><td><textarea class="editable" id="resp" oninput="autoHeight(this)"></textarea></td></tr>
+                    <tr><td>Cardiovascular</td><td><textarea class="editable" id="cardio" oninput="autoHeight(this)"></textarea></td></tr>
+                    <tr><td>Neurological</td><td><textarea class="editable" id="neuro" oninput="autoHeight(this)"></textarea></td></tr>
+                    <tr><td>Integumentary</td><td><textarea class="editable" id="skin" oninput="autoHeight(this)"></textarea></td></tr>
+                </table>
+            </div>
+
+            <div id="careplan" class="tab-content hidden">
+                <div class="ehr-section-title">Nursing Care Plan</div>
+                <table class="blue-table">
+                    <tr><td>Nursing Diagnosis</td><td><input class="editable" id="diag"></td></tr>
+                    <tr><td>Related To</td><td><input class="editable" id="related"></td></tr>
+                    <tr><td>As Evidenced By</td><td><input class="editable" id="evidenced"></td></tr>
+                    <tr><td>Expected Goal</td><td><textarea class="editable" id="goal" oninput="autoHeight(this)"></textarea></td></tr>
+                    <tr><td>Interventions</td><td><textarea class="editable" id="interventions" oninput="autoHeight(this)"></textarea></td></tr>
+                </table>
+            </div>
+
+            <div id="synthesis" class="tab-content hidden">
+                <div class="ehr-section-title">Clinical Synthesis</div>
+                <div style="padding: 10px;">
+                    <p style="font-weight: 600; font-size: 0.85rem; color: var(--primary-blue);">1. How does using a structured assessment form in the EHR support standardized data collection?</p>
+                    <textarea class="editable" id="syn1" oninput="autoHeight(this)"></textarea>
+                    <p style="font-weight: 600; font-size: 0.85rem; color: var(--primary-blue); margin-top: 15px;">2. If a respiratory therapist needed to review your assessment, where would they go?</p>
+                    <textarea class="editable" id="syn2" oninput="autoHeight(this)"></textarea>
+                    <button class="auth-btn" style="margin-top: 20px; background: var(--accent-teal);" onclick="submitActivity()">Finalize & Save Record</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="right-panel">
+        <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 10px;">
+            <div style="width: 45px; height: 45px; border-radius: 10px; background: var(--primary-blue); color: white; display: flex; align-items: center; justify-content: center; font-weight: bold;">AL</div>
+            <div>
+                <h4 style="margin:0; font-size: 0.9rem;">Nurse Alliana Apadan</h4>
+                <p style="margin:0; font-size: 0.65rem; color: #64748b;">Registered Nurse | Station A</p>
+            </div>
+        </div>
+        <hr style="border: 0; border-top: 1px solid #e2e8f0; width: 100%;">
+        <h4 style="font-size: 0.75rem; color: #64748b; margin-bottom: 5px;">LIVE PATIENT PREVIEW</h4>
+        <div class="info-card preview-box"><div class="preview-label">Active Patient</div><div id="preview-name" class="preview-value">---</div></div>
+        <div class="info-card preview-box" style="border-left-color: #000;"><div class="preview-label">Age</div><div id="preview-age" class="preview-value">---</div></div>
+        <div class="info-card preview-box" style="border-left-color: var(--secondary-blue);"><div class="preview-label">Current Location</div><div id="preview-ward" class="preview-value">---</div></div>
+        <div class="info-card preview-box" style="border-left-color: #f59e0b;"><div class="preview-label">Vital Sign: BP</div><div id="preview-bp" class="preview-value" style="font-size: 1.1rem; color: #b45309;">---</div></div>
+        <div class="info-card preview-box" style="border-left-color: #ef4444;"><div class="preview-label">Oxygen Saturation</div><div id="preview-spo2-val" class="preview-value">---</</div>
+    </div>
+</div>
+
+<script>
+const patientsData = {
+    patient1: { 
+        name: "MR. JUAN DELA CRUZ", age: "58", ward: "San Lorenzo - Bed 101", 
+        temp:"37.9", hr:"92", rr:"22", bp:"130/84", spo2:"94", 
+        resp:"Diminished breath sounds with fine crackles auscultated in the right lower lobe. Productive cough with yellowish phlegm.RR: 22 ; SpO2: 94%. ", 
+        cardio:"Regular rhythm, no edema. ", neuro:"Alert and oriented to person, place, and time. ", skin:"Warm, dry, and intact. ", 
+        diag:"Ineffective Airway Clearance", related:"Inflammation and increased sputum production. ", evidenced:"Productive cough and adventitious breath sounds (crackles). ", 
+        goal:"Patient will maintain a clear and open airway throughout the shift.", interventions:"1. Encourage deep breathing and coughing exercises every 2 hours. 2. Administer prescribed medications (e.g., mucolytics) as ordered. 3. Position patient in semi-Fowler's to high-Fowler's position. "
+    },
+    patient2: { 
+        name: "MS. MARIA SANTOS", age: "42", ward: "St. Mary's - Bed 205", 
+        temp:"38.2", hr:"90", rr:"24", bp:"120/80", spo2:"95",
+        resp:"Crackles at base. Shallow breathing noted with use of accessory muscles.",
+        cardio:"Normal rhythm. Capillary refill < 2 seconds.", neuro:"Alert but restless.", skin:"Warm and flushed.",
+        diag:"Hyperthermia", related:"Infection", evidenced:"Temperature of 38.2°C.",
+        goal:"Temperature will return to normal range.", interventions:"Administer antipyretics and provide TSB."
+    },
+    patient3: { 
+        name: "MR. JOSE REYES", age: "25", ward: "Holy Child - Bed 302", 
+        temp:"36.5", hr:"72", rr:"16", bp:"110/70", spo2:"98",
+        resp:"Clear breath sounds bilaterally. Respiration easy and unlabored.",
+        cardio:"Regular rhythm. No chest pain.", neuro:"Cooperative and oriented.", skin:"Surgical incision clean and dry.",
+        diag:"Acute Pain", related:"Surgical intervention", evidenced:"Pain scale 7/10.",
+        goal:"Patient will report pain level < 3/10.", interventions:"Administer analgesics as ordered."
+    },
+    patient4: { 
+        name: "MS. ANA LOPEZ", age: "54", ward: "San Lorenzo - Bed 104", 
+        temp:"37.0", hr:"88", rr:"20", bp:"150/95", spo2:"97",
+        resp:"Lungs clear on auscultation. No cough or sputum.",
+        cardio:"Hypertensive. S4 heart sound noted.", neuro:"Complaining of mild headache.", skin:"Elastic skin turgor.",
+        diag:"Risk for Decreased Cardiac Output", related:"High vascular resistance", evidenced:"BP of 150/95.",
+        goal:"Maintain BP below 140/90.", interventions:"Monitor BP every 4 hours."
+    },
+    patient5: { 
+        name: "MR. CARLOS GARCIA", age: "67", ward: "St. Mary's - Bed 208", 
+        temp:"37.8", hr:"85", rr:"18", bp:"140/85", spo2:"96",
+        resp:"Mild wheezing noted on expiration.", cardio:"Regular rhythm. No murmurs.", neuro:"Alert.", skin:"Warm and dry.",
+        diag:"Chronic Obstructive Pulmonary Disease", related:"Smoking history", evidenced:"Occasional wheezing and productive cough.",
+        goal:"Maintain clear airway and normal oxygen saturation.", interventions:"Encourage use of inhaler and monitor SpO2."
+    }
+};
+
+// Shared synthesis for all patients
+const sharedSynthesis = {
+    syn1: "Using a structured assessment form in the EHR supports standardized data collection because it requires nurses to document findings in predefined fields for each body system. This promotes consistency, as all healthcare providers record information in the same format. It reduces the risk of missing important details and improves the accuracy and completeness of patient data. The implications include clearer communication among the healthcare team, better continuity of care, safer clinical decision-making, and improved patient outcomes. Standardized documentation also supports legal accountability, quality monitoring, and evidence-based practice because the data are organized, measurable, and easy to review.",
+    syn2: "If a respiratory therapist needs to review the patient’s breathing assessment, they would navigate to the Assessment section, specifically under the respiratory system part. This section contains focused information such as respiratory rate, breath sounds, oxygen saturation, oxygen therapy, and characteristics of cough or sputum. It is efficient because all respiratory-related findings are grouped in one area of the assessment, allowing quick access without going through unrelated information. The implications include faster decision-making, smoother interdisciplinary collaboration, timely adjustments in respiratory management, and enhanced patient safety."
+};
+
+function toggleAuth(mode) {
+    const title = document.getElementById("authTitle");
+    const btn = document.getElementById("authBtn");
+    if(mode === 'signup') {
+        title.innerText = "CLINICAL SIGN UP";
+        btn.innerText = "Create Account";
+    } else {
+        title.innerText = "CLINICAL LOGIN";
+        btn.innerText = "Access System";
+    }
+}
+
+function handleAuth() {
+    const user = document.getElementById("username").value;
+    if(user.trim() === "") { alert("Please enter identification"); return; }
+    document.getElementById("loginPage").classList.add("hidden");
+    document.getElementById("mainSystem").classList.remove("hidden");
+    loadPatient();
+}
+
+function autoHeight(elem) {
+    elem.style.height = "1px";
+    elem.style.height = (elem.scrollHeight) + "px";
+}
+
+function filterAndSelect() {
+    const input = document.getElementById("patientSearch").value.toLowerCase();
+    const select = document.getElementById("patientSelect");
+    const options = select.options;
+    let firstFound = null;
+
+    for (let i = 0; i < options.length; i++) {
+        const text = options[i].text.toLowerCase();
+        if (text.includes(input)) {
+            options[i].style.display = ""; 
+            if (!firstFound) firstFound = options[i].value;
+        } else {
+            options[i].style.display = "none";
+        }
+    }
+
+    if (firstFound) {
+        select.value = firstFound;
+        loadPatient();
+    }
+}
+
+function showTab(tabId) {
+    document.querySelectorAll('.tab-content').forEach(tab => tab.classList.add('hidden'));
+    document.querySelectorAll('.tab-nav button').forEach(btn => btn.classList.remove('active'));
+    document.getElementById(tabId).classList.remove('hidden');
+    document.getElementById('btn-' + tabId).classList.add('active');
+    document.querySelectorAll(`#${tabId} textarea`).forEach(tx => autoHeight(tx));
+}
+
+function loadPatient() {
+    const id = document.getElementById("patientSelect").value;
+    const data = patientsData[id];
+    if(!data) return;
+
+    document.getElementById("display-name").innerText = data.name;
+    document.getElementById("display-ward").innerText = "UNIT LOCATION: " + data.ward;
+    document.getElementById("preview-name").innerText = data.name;
+    document.getElementById("preview-ward").innerText = data.ward;
+    document.getElementById("preview-age").innerText = data.age;
+
+    const fields = ["temp","hr","rr","bp","spo2","resp","cardio","neuro","skin","diag","related","evidenced","goal","interventions"];
+    fields.forEach(f => {
+        const el = document.getElementById(f);
+        if(el) {
+            const savedValue = localStorage.getItem(id + "_" + f);
+            el.value = (savedValue !== null) ? savedValue : (data[f] || "");
+            
+            if(el.tagName === 'TEXTAREA') autoHeight(el);
+            
+            el.oninput = () => {
+                localStorage.setItem(id + "_" + f, el.value);
+                if(el.tagName === 'TEXTAREA') autoHeight(el);
+                if(f === 'bp') document.getElementById("preview-bp").innerText = el.value;
+                if(f === 'spo2') document.getElementById("preview-spo2-val").innerText = el.value + "%";
+            };
+        }
+    });
+
+    // Apply shared synthesis for all patients
+    document.getElementById("syn1").value = sharedSynthesis.syn1;
+    document.getElementById("syn2").value = sharedSynthesis.syn2;
+    autoHeight(document.getElementById("syn1"));
+    autoHeight(document.getElementById("syn2"));
+
+    document.getElementById("preview-bp").innerText = document.getElementById("bp").value || "---";
+    document.getElementById("preview-spo2-val").innerText = (document.getElementById("spo2").value || "---") + "%";
+}
+
+function submitActivity() { 
+    alert("Patient Record Locked and Submitted Successfully."); 
+}
+
+function logout() { 
+    location.reload(); 
+}
+</script>
+</body>
+</html>
